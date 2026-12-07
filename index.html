@@ -610,6 +610,29 @@ body.no-fbar .tools,body.no-fbar .sez-n{display:none}
 body.no-fbar #wine-list{padding-top:4px}
 @media(min-width:1024px){body.no-fbar #wine-list{padding-top:28px}}
 </style>
+<style id="fu-type">
+/* FURIA · scala tipografica della lista (07/12/2026), dal più grande al più piccolo:
+   tipologia → nazione → regione → produttore → vino. */
+#wine-list .sezione-titolo{font-size:28px!important;letter-spacing:.02em!important;padding:40px 0 16px}
+.grp-l1{font-size:19px;letter-spacing:.03em;color:var(--carta);padding:14px 0 12px}
+.grp-l2{font-size:17px;padding:28px 0 4px}
+.prod{margin:18px 0 0}
+.prod-n{font-size:14.5px;letter-spacing:.02em;color:var(--carta)}
+.prod-z{font-size:13.5px}
+.ref-nome{font-size:15px;font-weight:400}
+.w-annata{font-size:13px}
+.ref-meta{font-size:12.5px}
+.w-price{font-size:15px}
+.ref:hover .ref-nome{color:var(--carta-2)}
+@media(max-width:1023px){
+  #wine-list .sezione-titolo{font-size:24px!important;padding:32px 0 14px}
+  .grp-l1{font-size:17px}
+  .grp-l2{font-size:15.5px}
+  .prod-n{font-size:13.5px}
+  .ref-nome{font-size:14.5px}
+  .w-price{font-size:14.5px}
+}
+</style>
 </head>
 <body>
 
@@ -716,7 +739,7 @@ body.no-fbar #wine-list{padding-top:4px}
     dbUser: "furia"
   };
 </script>
-<script src="carta.js?v=20261207ord"></script>
+<script src="carta.js?v=20261207type"></script>
 <script>document.body.appendChild(window.fuThemeButton());window.fuThemeApply();</script>
 </body>
 </html>
