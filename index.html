@@ -550,6 +550,18 @@ html[data-theme="dark"] .brand-logo,html[data-theme="dark"] .mobile-landing-logo
 .fu-theme-btn{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:80;width:38px;height:38px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--carta);background:var(--notte);color:var(--carta);cursor:pointer}
 </style>
+<style id="fu-pill-size">
+/* FURIA · tasti della copertina con le stesse misure dei tasti della home del sito
+(service1.8volante.it/furia, 07/12/2026): desktop testo 16px, alti 51px, larghi 236px;
+telefono (sotto gli 800px) testo 10px, alti 37px. */
+.btn-view{width:236px!important;height:51px!important;font-size:16px!important;letter-spacing:0!important}
+.mobile-nav-btn{width:236px!important;height:51px!important}
+.mnb-l{font-size:16px!important;letter-spacing:0!important}
+@media(max-width:799px){
+.mobile-nav-btn{width:170px!important;height:37px!important}
+.mnb-l{font-size:10px!important}
+}
+</style>
 </head>
 <body>
 
