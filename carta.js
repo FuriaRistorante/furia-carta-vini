@@ -51,7 +51,7 @@ const CAT_COLORS = {
 var currentView = 'calice'; // 'calice' | 'mescita' | 'cantina'
 var db={}, catConfig=[], fCat="tutti", fSearch="";
 var pMin=0, pMax=500, pMaxG=500;
-var fState={paese:"",regione:"",produttore:"",vitigno:"",annata:""};
+var fState={paese:"",regione:"",produttore:"",formato:"",vitigno:"",annata:""};
 var fFresco=false;
 var _idxById=new Map();
 var _sb=null;
@@ -366,6 +366,8 @@ _breveRegola:_rispettaRegole(_regoleBreve,{prezzo:pNum,giac:w.giacenza,valori:{z
       _fmt:fmt,
       _fmtBucket:_fmtBucket(fmt),
       formato:(!sfuso&&fmt!==0.75)?fmt:null,
+      _fmtLbl:sfuso?"Sfuso":(fmt===0.75?"Bottiglia 0,75 L":(_FMT_NOMI[fmt]&&_FMT_NOMI[fmt].indexOf(" L")<0?_fmtNome(fmt)+" "+_fmtLitri(fmt):_fmtLitri(fmt))),
+      _fmtOrd:sfuso?99:fmt,
       qty:w.giacenza||0,
       note:w.noteVeloce||w.note||"",
       _p:pNum
@@ -530,6 +532,7 @@ function _fuzzyMatch(q,haystack){
 
 function _matchesFilters(w){
   if(fFresco&&!w.inFresco) return false;
+  if(fCat!=="tutti"&&w._tipoKey!==fCat) return false;
   if(fSearch){
     var hay=[w.n,w.produttore,w.vitigno,w.zona,w.regione,w.paese,w.nazione,w.annata].filter(Boolean).join(" ");
     if(!_fuzzyMatch(fSearch,hay)) return false;
@@ -537,6 +540,7 @@ function _matchesFilters(w){
   if(fState.paese&&(w.paese||"").toLowerCase()!==fState.paese.toLowerCase()) return false;
   if(fState.regione&&(w.regione||"").toLowerCase()!==fState.regione.toLowerCase()) return false;
   if(fState.produttore&&(w.produttore||"").toLowerCase()!==fState.produttore.toLowerCase()) return false;
+  if(fState.formato&&w._fmtLbl!==fState.formato) return false;
   if(fState.vitigno&&!(w.vitigno||"").toLowerCase().includes(fState.vitigno.toLowerCase())) return false;
   if(fState.annata&&(w.annata||"").toString()!==fState.annata) return false;
   if(w._p>0&&w._p<pMin) return false;
@@ -548,7 +552,7 @@ function applyFilters(){
   var sortSel=document.getElementById("sort-sel");
   var sortVal=sortSel?sortSel.value:"default";
   var html=""; var total=0; var navItems=[];
-  var catsToShow=fCat==="tutti"?catConfig.map(function(c){return c.nome;}):[fCat];
+  var catsToShow=catConfig.map(function(c){return c.nome;});
 
   catsToShow.forEach(function(cat){
     var wines=_getViewFilteredWines(cat).filter(_matchesFilters);
@@ -579,7 +583,7 @@ function applyFilters(){
   });
   // Indice tipologie: navigazione rapida, soprattutto da mobile.
   var navEl=document.getElementById("chipnav"), nav="";
-  if(navItems.length>1){
+  if(false){
     navItems.forEach(function(it,i){
       nav+="<button type=\"button\" class=\"chip"+(i===0?" on":"")+"\" data-go=\""+esc(it.cat)+"\" style=\"--c:"+(CAT_COLORS[it.cat]||"#787068")+"\">"
         +"<i></i>"+esc(CAT_LABELS[it.cat]||it.cat)+"<b>"+it.n+"</b></button>";
@@ -789,6 +793,7 @@ function _renderAltriFormati(wines){
 }
 
 // ── SYNC UI IN BASE ALLA VISTA ────────────────────────────────────────────────
+var _lastView=null;
 function _syncViewUI(view){
   // Active state bottoni desktop
   document.querySelectorAll(".btn-view[data-view]").forEach(function(el){
@@ -803,10 +808,11 @@ function _syncViewUI(view){
   // Search bar destra: visibile solo con cantina
   var sbw=document.getElementById("search-bar-wrap");
   if(sbw){ sbw.classList.toggle("visible",isCantina); }
-  // Reset filtri avanzati se non cantina
-  if(!isCantina){
-    fSearch=""; fCat="tutti";
-    fState={paese:"",regione:"",produttore:"",vitigno:"",annata:""};
+  // Cambio carta: i menu ripartono da "Tutti"
+  if(view!==_lastView){
+    _lastView=view;
+    fSearch=""; fCat="tutti"; fFresco=false;
+    fState={paese:"",regione:"",produttore:"",formato:"",vitigno:"",annata:""};
     pMin=0; pMax=pMaxG;
     var inp=document.getElementById("search-input"); if(inp) inp.value="";
     var cl=document.getElementById("search-clear"); if(cl) cl.classList.remove("show");
@@ -864,63 +870,82 @@ window.addEventListener("popstate", function(e){
   }
 });
 
+// ── MENU FILTRI ──────────────────────────────────────────────────────────────
+// Un menu per voce, nell'ordine di lettura di una carta da sommelier:
+// tipologia → nazione → regione → produttore → formato → vitigno.
+// Ogni menu propone solo i valori compatibili con le scelte negli altri.
+var FMENU=[
+  {f:"tipo",       l:"Tipologia",  t:"Tutte"},
+  {f:"paese",      l:"Nazione",    t:"Tutte"},
+  {f:"regione",    l:"Regione",    t:"Tutte"},
+  {f:"produttore", l:"Produttore", t:"Tutti"},
+  {f:"formato",    l:"Formato",    t:"Tutti"},
+  {f:"vitigno",    l:"Vitigno",    t:"Tutti"}
+];
+function _passOthers(w,cat,skip){
+  if(skip!=="tipo"&&fCat!=="tutti"&&w._tipoKey!==fCat) return false;
+  if(skip!=="paese"&&fState.paese&&(w.paese||"").toLowerCase()!==fState.paese.toLowerCase()) return false;
+  if(skip!=="regione"&&fState.regione&&(w.regione||"").toLowerCase()!==fState.regione.toLowerCase()) return false;
+  if(skip!=="produttore"&&fState.produttore&&(w.produttore||"").toLowerCase()!==fState.produttore.toLowerCase()) return false;
+  if(skip!=="formato"&&fState.formato&&w._fmtLbl!==fState.formato) return false;
+  if(skip!=="vitigno"&&fState.vitigno&&!(w.vitigno||"").toLowerCase().includes(fState.vitigno.toLowerCase())) return false;
+  return true;
+}
+function _menuVals(field){
+  var m=new Map(); // valore → {n, ord}
+  function add(v,ord){ if(!v) return; var e=m.get(v); if(e) e.n++; else m.set(v,{n:1,ord:ord}); }
+  catConfig.forEach(function(c,ci){
+    _getViewFilteredWines(c.nome).forEach(function(w){
+      if(w._calOnly&&currentView!=="calice") return;
+      if(!_passOthers(w,c.nome,field)) return;
+      if(field==="tipo") add(w._tipoKey,CAT_ORDER.indexOf(w._tipoKey));
+      else if(field==="paese") add(w.paese,_paeseRank(w.paese));
+      else if(field==="regione") add(w.regione,_paeseRank(w.paese));
+      else if(field==="formato") add(w._fmtLbl,w._fmtOrd);
+      else if(field==="vitigno") (w.vitigno||"").split(",").forEach(function(v){ add(v.trim(),0); });
+      else add(w[field],0);
+    });
+  });
+  return Array.from(m.entries()).sort(function(a,b){
+    return (a[1].ord-b[1].ord)||a[0].localeCompare(b[0],"it");
+  });
+}
+function _fmenuVal(f){ return f==="tipo"?(fCat==="tutti"?"":fCat):(fState[f]||""); }
+function setFMenu(f,v){
+  if(f==="tipo") fCat=v||"tutti"; else fState[f]=v||"";
+  applyFilters(); buildSidebar(); _toListTop();
+}
+function buildFilterBar(){
+  var el=document.getElementById("fbar"); if(!el) return;
+  if(!catConfig.length){ el.innerHTML=""; return; }
+  var html="<div class=\"fbar-grid\">";
+  FMENU.forEach(function(m){
+    var cur=_fmenuVal(m.f), vals=_menuVals(m.f);
+    // il valore scelto resta visibile anche se nel frattempo è sparito
+    if(cur&&!vals.some(function(x){ return x[0]===cur; })) vals.unshift([cur,{n:0}]);
+    var id="fm-"+m.f;
+    html+="<div class=\"fsel"+(cur?" on":"")+(vals.length?"":" off")+"\">"
+      +"<label for=\""+id+"\">"+m.l+"</label>"
+      +"<div class=\"fsel-box\"><select id=\""+id+"\" data-f=\""+m.f+"\""+(vals.length?"":" disabled")+">"
+      +"<option value=\"\">"+m.t+"</option>";
+    vals.forEach(function(x){
+      var lbl=m.f==="tipo"?(CAT_LABELS[x[0]]||x[0]):x[0];
+      html+="<option value=\""+esc(x[0])+"\""+(cur===x[0]?" selected":"")+">"+esc(lbl)+"</option>";
+    });
+    html+="</select></div></div>";
+  });
+  html+="</div>";
+  var attivi=FMENU.some(function(m){ return !!_fmenuVal(m.f); });
+  if(attivi) html+="<button type=\"button\" class=\"fbar-reset\" onclick=\"resetAll();_toListTop();\">Azzera filtri</button>";
+  el.innerHTML=html;
+  el.querySelectorAll("select[data-f]").forEach(function(s){
+    s.addEventListener("change",function(){ setFMenu(s.getAttribute("data-f"),s.value); });
+  });
+}
 function buildSidebar(){
-  var inner=document.getElementById("sidebar-inner"); if(!inner) return;
-  var html="";
-  // Filtri avanzati solo per cantina
-  if(currentView==='cantina'){
-    [
-      {field:"paese",label:"Paese"},
-      {field:"regione",label:"Regione"},
-      {field:"produttore",label:"Produttore"},
-      {field:"vitigno",label:"Vitigno"},
-      {field:"annata",label:"Annata"}
-    ].forEach(function(f){
-      var vals=_getUniqueVals(f.field); if(!vals.length) return;
-      if(f.field==="annata") vals=vals.slice().sort(function(a,b){ return (parseInt(b,10)||0)-(parseInt(a,10)||0); });
-      var isOpen=!!(fState[f.field]);
-      var uid="acc-"+f.field;
-      var tuttiLabel=(f.field==="paese"||f.field==="regione")?"Tutti":"Tutte";
-      html+="<div class=\"sb-acc-wrap"+(isOpen?" open":"")+"\" id=\"wrap-"+uid+"\">"
-        +"<div class=\"sb-acc-head\" onclick=\"_toggleAcc(this)\">"
-        +"<span class=\"sb-acc-title\">"+f.label+"</span>"
-        +"<span class=\"sb-acc-arrow\" aria-hidden=\"true\"></span></div>"
-        +"<div class=\"sb-acc-body\" id=\""+uid+"\">"
-        +"<ul class=\"sb-filter-list\">"
-        +"<li class=\"sb-filter-item"+(fState[f.field]===""?" active":"")+"\" "
-          +"onclick=\"fState['"+f.field+"']='';applyFilters();buildSidebar();\">"+tuttiLabel+"</li>";
-      vals.forEach(function(v){
-        html+="<li class=\"sb-filter-item"+(fState[f.field]===v?" active":"")+" sb-fval\" "
-          +"data-field=\""+esc(f.field)+"\" data-val=\""+esc(v)+"\">"+esc(v)+"</li>";
-      });
-      html+="</ul></div></div>";
-    });
-    var prezzoOpen=(pMin>0||pMax<pMaxG);
-    html+="<div class=\"sb-acc-wrap"+(prezzoOpen?" open":"")+"\" id=\"wrap-acc-prezzo\">"
-      +"<div class=\"sb-acc-head\" onclick=\"_toggleAcc(this)\">"
-      +"<span class=\"sb-acc-title\">Prezzo bottiglia</span>"
-      +"<span class=\"sb-acc-arrow\" aria-hidden=\"true\"></span></div>"
-      +"<div class=\"sb-acc-body\" id=\"acc-prezzo\">"
-      +"<div class=\"price-row\"><span>€ "+pMin+"</span><span>€ "+pMax+(pMax>=pMaxG?"+":"")+"</span></div>"
-      +"<div class=\"dual-range-wrap\"><div class=\"dual-range-track\"></div>"
-      +"<div class=\"dual-range-fill\" id=\"range-fill\"></div>"
-      +"<input type=\"range\" id=\"range-min\" min=\"0\" max=\""+pMaxG+"\" step=\"5\" value=\""+pMin+"\" oninput=\"onRangeMin(this.value)\" onchange=\"onRangeMinEnd(this.value)\">"
-      +"<input type=\"range\" id=\"range-max\" min=\"0\" max=\""+pMaxG+"\" step=\"5\" value=\""+pMax+"\" oninput=\"onRangeMax(this.value)\" onchange=\"onRangeMaxEnd(this.value)\"></div>"
-      +"</div></div>";
-    html+="<div class=\"sb-sec\" style=\"padding-top:8px\"><button class=\"btn-reset-all\" onclick=\"resetAll()\">Azzera filtri</button></div>";
-  }
-  inner.innerHTML=html;
-  _updateRangeFill();
-  inner.querySelectorAll(".cat-item[data-cat]").forEach(function(el){
-    el.addEventListener("click",function(){ setFCat(el.getAttribute("data-cat")); });
-  });
-  inner.querySelectorAll(".sb-fval[data-field]").forEach(function(el){
-    el.addEventListener("click",function(){
-      fState[el.getAttribute("data-field")]=el.getAttribute("data-val");
-      applyFilters(); buildSidebar();
-    });
-  });
-  _refreshDrawer();
+  var inner=document.getElementById("sidebar-inner"); if(inner) inner.innerHTML="";
+  buildFilterBar();
+  _syncFabBadge();
 }
 function _toggleAcc(headEl){ var wrap=headEl.parentElement; if(wrap) wrap.classList.toggle("open"); }
 
@@ -984,7 +1009,7 @@ function _toListTop(){
 function clearSearch(){ fSearch=""; var inp=document.getElementById("search-input"); if(inp) inp.value=""; var cl=document.getElementById("search-clear"); if(cl) cl.classList.remove("show"); applyFilters(); }
 function resetAll(){
   fCat="tutti"; fSearch=""; pMin=0; pMax=pMaxG; fFresco=false;
-  fState={paese:"",regione:"",produttore:"",vitigno:"",annata:""};
+  fState={paese:"",regione:"",produttore:"",formato:"",vitigno:"",annata:""};
   var inp=document.getElementById("search-input"); if(inp) inp.value="";
   var cl=document.getElementById("search-clear"); if(cl) cl.classList.remove("show");
   document.querySelectorAll("#range-min").forEach(function(el){el.value=0;});
@@ -1038,7 +1063,7 @@ document.addEventListener("keydown",function(e){
 });
 
 // ── DRAWER FILTRI MOBILE ──────────────────────────────────────────────────────
-function _countActiveFilters(){ var n=0; if(fSearch)n++; if(pMin>0||pMax<pMaxG)n++; if(fState.paese)n++; if(fState.regione)n++; if(fState.produttore)n++; if(fState.vitigno)n++; if(fState.annata)n++; if(fFresco)n++; return n; }
+function _countActiveFilters(){ var n=0; if(fSearch)n++; if(pMin>0||pMax<pMaxG)n++; if(fState.paese)n++; if(fState.regione)n++; if(fState.produttore)n++; if(fState.vitigno)n++; if(fState.formato)n++; if(fCat!=="tutti")n++; if(fState.annata)n++; if(fFresco)n++; return n; }
 function _syncFabBadge(){
   var n=_countActiveFilters();
   var b=document.getElementById("fab-badge");
