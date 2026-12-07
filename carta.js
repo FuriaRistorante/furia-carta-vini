@@ -187,14 +187,21 @@ async function _fetchWinesRaw(){
 var _regoleBreve=null;
 function _numR(v){ var n=parseFloat(String(v==null?"":v).replace(",",".")); return isFinite(n)?n:0; }
 function _normR(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
-function _regoleAttive(r){ return !!r&&(_numR(r.prezzoMin)>0||_numR(r.prezzoMax)>0||_numR(r.giacenzaMin)>0||(Array.isArray(r.zone)&&r.zone.length>0)); }
-function _rispettaRegole(r,prezzo,giac,regione,zona){
+var _LISTE_R=["zone","produttori","nazioni","tipologie"]; // in ogni elenco basta un valore
+function _regoleAttive(r){ return !!r&&(_numR(r.prezzoMin)>0||_numR(r.prezzoMax)>0||_numR(r.giacenzaMin)>0||_LISTE_R.some(function(k){ return Array.isArray(r[k])&&r[k].length>0; })); }
+// d = {prezzo, giac, valori:{zone:[regione,zona], produttori:[...], nazioni:[...], tipologie:[...]}}
+function _rispettaRegole(r,d){
 if(!_regoleAttive(r)) return false;
 var pmin=_numR(r.prezzoMin), pmax=_numR(r.prezzoMax), gmin=_numR(r.giacenzaMin);
-if(pmin>0&&!(prezzo>=pmin)) return false;
-if(pmax>0&&!(prezzo>0&&prezzo<=pmax)) return false;
-if(gmin>0&&!(_numR(giac)>=gmin)) return false;
-if(Array.isArray(r.zone)&&r.zone.length){ var z=r.zone.map(_normR); if(z.indexOf(_normR(regione))<0&&z.indexOf(_normR(zona))<0) return false; }
+if(pmin>0&&!(d.prezzo>=pmin)) return false;
+if(pmax>0&&!(d.prezzo>0&&d.prezzo<=pmax)) return false;
+if(gmin>0&&!(_numR(d.giac)>=gmin)) return false;
+for(var i=0;i<_LISTE_R.length;i++){
+var k=_LISTE_R[i], scelti=r[k];
+if(!Array.isArray(scelti)||!scelti.length) continue;
+var ok=scelti.map(_normR), vals=(d.valori&&d.valori[k])||[];
+if(!vals.some(function(x){ return x&&ok.indexOf(_normR(x))>-1; })) return false;
+}
 return true;
 }
 async function _fetchRegole(){
@@ -344,7 +351,7 @@ _hasBreve=_regoleAttive(_regoleBreve)||wines.some(function(w){ return !!w.cartaB
       id:w.id, n:nome, produttore:prod, annata:_annata(w.annata),
       inFresco:!!w.inFresco,
 breve:!!w.cartaBreve,
-_breveRegola:_rispettaRegole(_regoleBreve,pNum,w.giacenza,w.regione,w.zona),
+_breveRegola:_rispettaRegole(_regoleBreve,{prezzo:pNum,giac:w.giacenza,valori:{zone:[w.regione,w.zona],produttori:[prod],nazioni:[_paese],tipologie:[rawTipo]}}),
       _in:_firstIn(w),
       p:pNum>0?"€ "+_fmtP(pNum):"",
       b:pCalice>0?"€ "+_fmtP(pCalice):"",
