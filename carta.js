@@ -180,6 +180,38 @@ async function _fetchWinesRaw(){
   }
 }
 
+// ── CARTA BREVE: regole automatiche (scritte dal Cantina Manager) ───────────
+// Un vino e' in carta breve se e' scelto a mano (cartaBreve) oppure se rispetta
+// TUTTE le regole attive: prezzo carta da/a, giacenza minima, zone (regione o zona).
+// Stessa logica di carta-breve.js nel Cantina Manager.
+var _regoleBreve=null;
+function _numR(v){ var n=parseFloat(String(v==null?"":v).replace(",",".")); return isFinite(n)?n:0; }
+function _normR(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
+function _regoleAttive(r){ return !!r&&(_numR(r.prezzoMin)>0||_numR(r.prezzoMax)>0||_numR(r.giacenzaMin)>0||(Array.isArray(r.zone)&&r.zone.length>0)); }
+function _rispettaRegole(r,prezzo,giac,regione,zona){
+if(!_regoleAttive(r)) return false;
+var pmin=_numR(r.prezzoMin), pmax=_numR(r.prezzoMax), gmin=_numR(r.giacenzaMin);
+if(pmin>0&&!(prezzo>=pmin)) return false;
+if(pmax>0&&!(prezzo>0&&prezzo<=pmax)) return false;
+if(gmin>0&&!(_numR(giac)>=gmin)) return false;
+if(Array.isArray(r.zone)&&r.zone.length){ var z=r.zone.map(_normR); if(z.indexOf(_normR(regione))<0&&z.indexOf(_normR(zona))<0) return false; }
+return true;
+}
+async function _fetchRegole(){
+try{
+if(!_useRestFallback && _sb){
+var r=await _sb.from("cm_carta").select("regole").eq("user_id",DB_USER);
+if(r.error||!r.data||!r.data.length) return null;
+return r.data[0].regole||null;
+}
+var url=SB_URL+"/rest/v1/cm_carta?select=regole&user_id=eq."+encodeURIComponent(_pgEsc(DB_USER));
+var resp=await fetch(url,{headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Accept":"application/json"}});
+if(!resp.ok) return null;
+var rows=await resp.json();
+return (rows&&rows[0]&&rows[0].regole)||null;
+}catch(e){ return null; } // senza regole la carta breve resta come prima
+}
+
 var _BOLLE=["Champagne","Champagne Rosè","Metodo Classico","Metodo Classico Rosato",
             "Rifermentato","Rifermentato Rosso","Rifermentato Rosato","Col Fondo",
             "Colfondo","Ancestrale","Metodo Charmat","Sidro","Sidro di Pera",
@@ -285,8 +317,9 @@ function _regKey(r){ return String(r||"").normalize("NFD").replace(/[\u0300-\u03
 async function loadWines(){
   var _regCanon={};
   var wines=await _fetchWinesRaw();
+_regoleBreve=await _fetchRegole();
   wines=wines.filter(function(w){ return (w.giacenza||0)>0; });
-_hasBreve=wines.some(function(w){ return !!w.cartaBreve; });
+_hasBreve=_regoleAttive(_regoleBreve)||wines.some(function(w){ return !!w.cartaBreve; });
   var d={}; CAT_ORDER.forEach(function(t){ d[t]=[]; });
   wines.forEach(function(w){
     var rawTipo=w.tipologia||"Altro";
@@ -311,6 +344,7 @@ _hasBreve=wines.some(function(w){ return !!w.cartaBreve; });
       id:w.id, n:nome, produttore:prod, annata:_annata(w.annata),
       inFresco:!!w.inFresco,
 breve:!!w.cartaBreve,
+_breveRegola:_rispettaRegole(_regoleBreve,pNum,w.giacenza,w.regione,w.zona),
       _in:_firstIn(w),
       p:pNum>0?"€ "+_fmtP(pNum):"",
       b:pCalice>0?"€ "+_fmtP(pCalice):"",
@@ -426,7 +460,7 @@ function _buildIdxById(){
   if(_sel.length!==before){ _saveSel(); _syncSel(false); }
 }
 
-var _hasBreve=false; // almeno una referenza scelta per la carta breve
+var _hasBreve=false; // carta breve composta: scelte a mano o regole attive
 var MESCITA_MAX_PREZZO = parseFloat(_CFG.mescitaMax)||45; // soglia bottiglia vista mescita
 
 // ── MACRO-FILTRO PER VISTA ────────────────────────────────────────────────────
@@ -437,7 +471,7 @@ function _getViewFilteredWines(cat){
   if(currentView==='mescita'){
 // Carta breve componibile: se in cantina sono state scelte delle referenze,
 // si mostrano quelle (a prescindere dal prezzo); altrimenti il tetto di prezzo.
-if(_hasBreve) return wines.filter(function(w){ return w.breve&&!w._calOnly; });
+if(_hasBreve) return wines.filter(function(w){ return (w.breve||w._breveRegola)&&!w._calOnly; });
     // Il tetto è tarato sulla bottiglia da 0,75: applicarlo ai grandi formati
     // azzererebbe la sezione per costruzione, non per assenza di etichette.
     if(cat==='AltriFormati') return wines.filter(function(w){ return w.prezzo_carta>0; });
