@@ -221,7 +221,7 @@ return (rows&&rows[0]&&rows[0].regole)||null;
 
 var _BOLLE=["Champagne","Champagne Rosè","Metodo Classico","Metodo Classico Rosato",
             "Rifermentato","Rifermentato Rosso","Rifermentato Rosato","Col Fondo",
-            "Colfondo","Ancestrale","Metodo Charmat","Sidro","Sidro di Pera",
+            "Colfondo","Ancestrale","Metodo Charmat","Charmat","Sidro","Sidro di Pera",
             "Petillant","Spumante","Bolle"];
 // ── FORMATI BOTTIGLIA ─────────────────────────────────────────────────────────
 // La 0,75 è la carta "normale". Tutto il resto (mezze, litro, magnum e oltre)
@@ -758,7 +758,7 @@ function _buildRefRow(w,zona,mode){
   if(zona)      meta.push(esc(zona));
   return "<div class='ref' data-id='"+id+"'>"
     +"<div class='ref-main'>"
-    +  "<div class='ref-nome'>"+esc(w.n)+(w.annata?" <span class='w-annata'>"+esc(w.annata)+"</span>":"")+_fresco(w)+_novita(w)
+    +  "<div class='ref-nome'>"+esc(w.n)+(w.annata?" <span class='w-annata'>"+esc(w.annata)+"</span>":"")+_fresco(w)+(mode==="calice"?"":_novita(w))
     +    (w.formato?" <span class='w-formato'>"+esc(_fmtNome(w.formato))+"</span>":"")+"</div>"
     +  (meta.length?"<div class='ref-meta'>"+meta.join("<span class='w-sep'> · </span>")+"</div>":"")
     +"</div>"
