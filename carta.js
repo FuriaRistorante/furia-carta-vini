@@ -917,7 +917,10 @@ function setFMenu(f,v){
 }
 function buildFilterBar(){
   var el=document.getElementById("fbar"); if(!el) return;
-  if(!catConfig.length){ el.innerHTML=""; return; }
+  // Al calice la lista è breve: niente menu.
+  var senza=(currentView==="calice");
+  document.body.classList.toggle("no-fbar",senza);
+  if(senza||!catConfig.length){ el.innerHTML=""; return; }
   var html="<div class=\"fbar-grid\">";
   FMENU.forEach(function(m){
     var cur=_fmenuVal(m.f), vals=_menuVals(m.f);
