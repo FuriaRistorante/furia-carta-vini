@@ -550,7 +550,7 @@ function _matchesFilters(w){
 
 function applyFilters(){
   var sortSel=document.getElementById("sort-sel");
-  var sortVal=sortSel?sortSel.value:"default";
+  var sortVal=(sortSel&&currentView!=="calice")?sortSel.value:"default";
   var html=""; var total=0; var navItems=[];
   var catsToShow=catConfig.map(function(c){return c.nome;});
 
