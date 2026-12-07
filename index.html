@@ -562,6 +562,51 @@ telefono (sotto gli 800px) testo 10px, alti 37px. */
 .mnb-l{font-size:10px!important}
 }
 </style>
+<style id="fu-menu">
+/* FURIA · filtri a menu (07/12/2026): un menu per voce, nell'ordine della carta.
+   Menu nativi: su iPhone/iPad si apre la ruota di sistema, da computer la tendina. */
+.fbar{padding:18px 0 18px}
+.fbar:empty{display:none}
+.fbar-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px}
+.fsel{min-width:0}
+.fsel label{display:block;margin:0 0 6px 2px;font-size:10.5px;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--carta-3)}
+.fsel-box{position:relative}
+.fsel-box::after{content:"";position:absolute;right:16px;top:50%;width:6px;height:6px;margin-top:-5px;
+  border-right:1.2px solid currentColor;border-bottom:1.2px solid currentColor;transform:rotate(45deg);
+  color:var(--carta);pointer-events:none}
+.fsel select{
+  display:block;width:100%;height:40px;padding:0 36px 0 16px;
+  -webkit-appearance:none;appearance:none;outline:none;cursor:pointer;
+  border:1px solid var(--carta);border-radius:999px;background:transparent;color:var(--carta);
+  font-family:var(--f);font-size:13.5px;font-weight:400;letter-spacing:.005em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  transition:background-color .15s,color .15s;
+}
+.fsel select:hover{background:var(--alga)}
+.fsel select:focus-visible{outline:2px solid var(--carta);outline-offset:2px}
+.fsel select option{background:var(--notte);color:var(--carta)}
+.fsel.on select{background:var(--carta);color:var(--notte)}
+.fsel.on .fsel-box::after{color:var(--notte)}
+.fsel.off{opacity:.35}
+.fsel.off select{cursor:default}
+.fbar-reset{display:block;margin:14px auto 0;padding:4px 2px;border-bottom:1px solid currentColor;
+  font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--carta)}
+.chipnav{display:none!important}
+.sidebar-filters,.filter-fab,.filter-drawer,.drawer-overlay{display:none!important}
+.tools{padding-top:0}
+@media(min-width:1024px){
+  .fbar{padding-top:24px}
+  body:not(.view-cantina) .fbar{padding-top:36px}
+}
+@media(max-width:1023px){
+  .fbar-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+  .fsel select{height:42px;font-size:16px} /* 16px: iOS non zooma all'apertura */
+  .fbar{padding:14px 0 16px}
+}
+@media(min-width:700px) and (max-width:1023px){
+  .fbar-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+</style>
 </head>
 <body>
 
@@ -612,6 +657,7 @@ telefono (sotto gli 800px) testo 10px, alti 37px. */
           <button class="search-clear" id="search-clear" onclick="clearSearch()" aria-label="Cancella ricerca">×</button>
         </div>
       </div>
+      <div class="fbar" id="fbar" role="group" aria-label="Filtri"></div>
       <nav class="chipnav" id="chipnav" aria-label="Tipologie"></nav>
       <div class="tools">
         <div class="sort-bar" id="sort-bar-wrap"></div>
@@ -667,7 +713,7 @@ telefono (sotto gli 800px) testo 10px, alti 37px. */
     dbUser: "furia"
   };
 </script>
-<script src="carta.js?v=20261207pt"></script>
+<script src="carta.js?v=20261207menu"></script>
 <script>document.body.appendChild(window.fuThemeButton());window.fuThemeApply();</script>
 </body>
 </html>
