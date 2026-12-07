@@ -286,6 +286,7 @@ async function loadWines(){
   var _regCanon={};
   var wines=await _fetchWinesRaw();
   wines=wines.filter(function(w){ return (w.giacenza||0)>0; });
+_hasBreve=wines.some(function(w){ return !!w.cartaBreve; });
   var d={}; CAT_ORDER.forEach(function(t){ d[t]=[]; });
   wines.forEach(function(w){
     var rawTipo=w.tipologia||"Altro";
@@ -309,6 +310,7 @@ async function loadWines(){
     d[cat].push({
       id:w.id, n:nome, produttore:prod, annata:_annata(w.annata),
       inFresco:!!w.inFresco,
+breve:!!w.cartaBreve,
       _in:_firstIn(w),
       p:pNum>0?"€ "+_fmtP(pNum):"",
       b:pCalice>0?"€ "+_fmtP(pCalice):"",
@@ -424,6 +426,7 @@ function _buildIdxById(){
   if(_sel.length!==before){ _saveSel(); _syncSel(false); }
 }
 
+var _hasBreve=false; // almeno una referenza scelta per la carta breve
 var MESCITA_MAX_PREZZO = parseFloat(_CFG.mescitaMax)||45; // soglia bottiglia vista mescita
 
 // ── MACRO-FILTRO PER VISTA ────────────────────────────────────────────────────
@@ -432,6 +435,9 @@ function _getViewFilteredWines(cat){
   if(cat==='Sfuso') return wines.filter(function(w){ return w.prezzo_quartino>0||w.prezzo_calice>0; });
   if(currentView==='calice') return wines.filter(function(w){ return w.prezzo_calice>0; });
   if(currentView==='mescita'){
+// Carta breve componibile: se in cantina sono state scelte delle referenze,
+// si mostrano quelle (a prescindere dal prezzo); altrimenti il tetto di prezzo.
+if(_hasBreve) return wines.filter(function(w){ return w.breve&&!w._calOnly; });
     // Il tetto è tarato sulla bottiglia da 0,75: applicarlo ai grandi formati
     // azzererebbe la sezione per costruzione, non per assenza di etichette.
     if(cat==='AltriFormati') return wines.filter(function(w){ return w.prezzo_carta>0; });
