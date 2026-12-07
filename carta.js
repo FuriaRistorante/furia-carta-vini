@@ -959,7 +959,7 @@ function toggleFresco(){ fFresco=!fFresco; applyFilters(); buildSortBar(); build
 function buildSortBar(){
   var wrap=document.getElementById("sort-bar-wrap"); if(!wrap) return;
   var cur=(document.getElementById("sort-sel")||{}).value||"default";
-  var opts=[["default","Per produttore"],["asc","Prezzo crescente"],["desc","Prezzo decrescente"],["az","Nome A → Z"],["za","Nome Z → A"]];
+  var opts=[["default","Ordine visualizzazione"],["asc","Prezzo crescente"],["desc","Prezzo decrescente"],["az","Nome A → Z"],["za","Nome Z → A"]];
   var html="<select class=\"sort-select\" id=\"sort-sel\" aria-label=\"Ordina\" onchange=\"applyFilters()\">";
   opts.forEach(function(o){ html+="<option value=\""+o[0]+"\""+(cur===o[0]?" selected":"")+">"+o[1]+"</option>"; });
   html+="</select>";
