@@ -606,8 +606,9 @@ telefono (sotto gli 800px) testo 10px, alti 37px. */
 @media(min-width:700px) and (max-width:1023px){
   .fbar-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-body.no-fbar .tools{padding-top:16px}
-@media(min-width:1024px){body.no-fbar .tools{padding-top:36px}}
+body.no-fbar .tools,body.no-fbar .sez-n{display:none}
+body.no-fbar #wine-list{padding-top:4px}
+@media(min-width:1024px){body.no-fbar #wine-list{padding-top:28px}}
 </style>
 </head>
 <body>
@@ -715,7 +716,7 @@ body.no-fbar .tools{padding-top:16px}
     dbUser: "furia"
   };
 </script>
-<script src="carta.js?v=20261207calice"></script>
+<script src="carta.js?v=20261207calice2"></script>
 <script>document.body.appendChild(window.fuThemeButton());window.fuThemeApply();</script>
 </body>
 </html>
