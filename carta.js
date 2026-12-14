@@ -29,7 +29,7 @@ const CAT_ORDER_ENO = CAT_ORDER.filter(function(c){ return c!=="AltriFormati"&&c
 const CAT_LABELS = {
   Rosso:"Rossi", Bianco:"Bianchi", Rosato:"Rosati", Spumante:"Bolle",
   Naturale:"Naturali", Dolce:"Dolci", Passito:"Passiti", Liquoroso:"Liquorosi",
-  Macerato:"Macerati", Vermouth:"Vermouth e amari", Altro:"Altro", Sfuso:"I quartini", AltriFormati:"Altri Formati"
+  Macerato:"Macerati", Vermouth:"Vermouth e amari", Altro:"Altro", Sfuso:"I quartini", AltriFormati:"Altri formati"
 };
 const CAT_COLORS = {
   Spumante:  "#8EA8B8",  // grigio-azzurro polvere
@@ -227,9 +227,9 @@ var _BOLLE=["Champagne","Champagne Rosè","Metodo Classico","Metodo Classico Ros
 // La 0,75 è la carta "normale". Tutto il resto (mezze, litro, magnum e oltre)
 // finisce in una sezione dedicata: è così che un sommelier legge la lista.
 var FMT_BUCKETS=[
-  {key:"grandi",label:"Grandi Formati", test:function(f){ return f>=1.5; }},
+  {key:"grandi",label:"Grandi formati", test:function(f){ return f>=1.5; }},
   {key:"litro", label:"Litro",          test:function(f){ return f>0.75&&f<1.5; }},
-  {key:"mezze", label:"Mezze Bottiglie",test:function(f){ return f<0.75; }}
+  {key:"mezze", label:"Mezze bottiglie",test:function(f){ return f<0.75; }}
 ];
 function _fmtBucket(f){
   for(var i=0;i<FMT_BUCKETS.length;i++) if(FMT_BUCKETS[i].test(f)) return FMT_BUCKETS[i].key;
@@ -567,7 +567,7 @@ function applyFilters(){
 
     navItems.push({cat:cat,n:wines.length});
     html+="<section class=\"sezione\" id=\"sez-"+esc(cat)+"\" data-cat=\""+esc(cat)+"\" style=\"--accent:"+(CAT_COLORS[cat]||"#787068")+"\">"
-      +"<h2 class=\"sezione-titolo\">"+esc(CAT_LABELS[cat]||cat)+"<span class=\"sez-n\">"+wines.length+"</span></h2>";
+      +"<h2 class=\"sezione-titolo\">"+esc(CAT_LABELS[cat]||cat)+"</h2>";
     if(currentView==='calice'){
       // Lista breve: la gerarchia geografica sarebbe rumore, resta piatta.
       wines.forEach(function(w){ html+=_buildSingle(w,"calice"); });
@@ -592,7 +592,7 @@ function applyFilters(){
   if(navEl) navEl.innerHTML=nav;
 
   var rc=document.getElementById("results-count");
-  if(rc) rc.textContent=total+" etichett"+(total===1?"a":"e");
+  if(rc) rc.textContent="";
   var wl=document.getElementById("wine-list");
   var _legenda = html.indexOf("w-fresco")>=0
     ? "<div class=\"fresco-legenda\"><span class=\"w-fresco\">"+ICE+"</span>Servito in fresco</div>"
