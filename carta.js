@@ -480,13 +480,15 @@ function _getViewFilteredWines(cat){
   if(currentView==='mescita'){
 // Carta breve componibile: se in cantina sono state scelte delle referenze,
 // si mostrano quelle (a prescindere dal prezzo); altrimenti il tetto di prezzo.
-if(_hasBreve) return wines.filter(function(w){ return (w.breve||w._breveRegola)&&!w._calOnly; });
+if(_hasBreve) return wines.filter(function(w){ return (w.breve||w._breveRegola)&&!w._calOnly&&w.prezzo_carta>0; });
     // Il tetto è tarato sulla bottiglia da 0,75: applicarlo ai grandi formati
     // azzererebbe la sezione per costruzione, non per assenza di etichette.
     if(cat==='AltriFormati') return wines.filter(function(w){ return w.prezzo_carta>0; });
     return wines.filter(function(w){ return w.prezzo_carta>0&&w.prezzo_carta<=MESCITA_MAX_PREZZO; });
   }
-  return wines; // 'cantina': tutti
+  // 'cantina': tutte le bottiglie con un prezzo in carta (senza prezzo restano
+  // fuori finche' non viene inserito, niente "su richiesta")
+  return wines.filter(function(w){ return w.prezzo_carta>0; });
 }
 
 // ── FUZZY SEARCH CONDIVISO (identico a manager.js, senza SKU lato pubblico) ──
